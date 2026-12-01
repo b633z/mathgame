@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>두더지 숫자 팡팡! - 초등 1학년 수학 놀이</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 가독성 좋고 둥근 한글 폰트 (Jua & Noto Sans KR) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* 기본 폰트 및 터치 최적화 */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(180deg, #7DD3FC 0%, #BAE6FD 40%, #86EFAC 40%, #4ADE80 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    .font-num {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    /* 3D 입체 버튼 스타일 */
+    .btn-3d {
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2) !important;
+    }
+
+    /* 구름 떠다니는 애니메이션 */
+    @keyframes floatCloud {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(18px); }
+    }
+    .cloud-anim {
+      animation: floatCloud 6s ease-in-out infinite;
+    }
+    .cloud-anim-delay {
+      animation: floatCloud 8s ease-in-out infinite reverse;
+    }
+
+    /* 두더지 구멍 마스크 영역 */
+    .hole-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 0.92;
+      max-width: 230px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    /* 두더지가 올라오는 클리핑 마스크 */
+    .mole-mask {
+      position: relative;
+      width: 88%;
+      height: 88%;
+      overflow: hidden;
+      border-bottom-left-radius: 50% 24%;
+      border-bottom-right-radius: 50% 24%;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    /* 두더지 본체 위치 및 애니메이션 */
+    .mole-actor {
+      width: 92%;
+      height: 94%;
+      transform: translateY(105%);
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+      will-change: transform;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 6%;
+    }
+
+    .mole-actor.up {
+      transform: translateY(4%);
+    }
+
+    /* 정답 맞혔을 때 찌그러짐 & 어지러움 */
+    .mole-actor.bonked {
+      transform: translateY(22%) scaleY(0.82) scaleX(1.12);
+      transition: transform 0.1s ease-out;
+    }
+
+    /* 오답 클릭 시 좌우 흔들림 */
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateY(4%) translateX(0); }
+      20% { transform: translateY(4%) translateX(-10px) rotate(-4deg); }
+      40% { transform: translateY(4%) translateX(10px) rotate(4deg); }
+      60% { transform: translateY(4%) translateX(-8px) rotate(-3deg); }
+      80% { transform: translateY(4%) translateX(8px) rotate(3deg); }
+    }
+    .mole-actor.wrong-shake {
+      animation: shakeWrong 0.35s ease-in-out;
+    }
+
+    /* 구멍 테두리 (앞쪽 흙더미) */
+    .hole-rim-front {
+      position: absolute;
+      bottom: 0;
+      width: 94%;
+      height: 22%;
+      background: radial-gradient(ellipse at center, #78350F 0%, #451A03 100%);
+      border-radius: 50%;
+      border: 4px solid #92400E;
+      box-shadow: inset 0 6px 10px rgba(0,0,0,0.65), 0 6px 0 #15803D;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .hole-lip-overlay {
+      position: absolute;
+      bottom: -2px;
+      width: 96%;
+      height: 12%;
+      background: #78350F;
+      border-top: 4px solid #B45309;
+      border-radius: 0 0 50% 50% / 0 0 100% 100%;
+      z-index: 15;
+      pointer-events: none;
+      box-shadow: 0 5px 0 #166534;
+    }
+
+    /* 뿅망치 타격 애니메이션 */
+    @keyframes hammerSmash {
+      0% { transform: translate(-50%, -50%) rotate(45deg) scale(0.7); opacity: 0; }
+      35% { transform: translate(-50%, -50%) rotate(-32deg) scale(1.15); opacity: 1; }
+      70% { transform: translate(-50%, -50%) rotate(-20deg) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) rotate(10deg) scale(0.8); opacity: 0; }
+    }
+    .hammer-fx {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      width: 110px;
+      height: 110px;
+      animation: hammerSmash 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 점수 팝업 애니메이션 */
+    @keyframes scoreFloat {
+      0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; }
+      25% { transform: translate(-50%, -18px) scale(1.2); opacity: 1; }
+      100% { transform: translate(-50%, -65px) scale(1); opacity: 0; }
+    }
+    .floating-score {
+      position: fixed;
+      pointer-events: none;
+      z-index: 110;
+      font-size: 2rem;
+      font-weight: 900;
+      text-shadow: 0 3px 0 rgba(0,0,0,0.25), -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff;
+      animation: scoreFloat 0.75s ease-out forwards;
+    }
+
+    /* 별 파티클 애니메이션 */
+    @keyframes starBurst {
+      0% { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(1.1) rotate(180deg); opacity: 0; }
+    }
+    .star-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 105;
+      font-size: 1.6rem;
+      animation: starBurst 0.55s ease-out forwards;
+    }
+
+    /* 문제 전환 바운스 */
+    @keyframes popQuestion {
+      0% { transform: scale(0.92); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+    .pop-quest {
+      animation: popQuestion 0.28s ease-out;
+    }
+  </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between min-h-screen relative">
+
+  <!-- 배경 구름 및 언덕 장식 -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <!-- 구름 1 -->
+    <svg class="cloud-anim absolute top-6 left-6 w-28 sm:w-36 text-white/85" viewBox="0 0 120 60" fill="currentColor">
+      <path d="M25,50 L95,50 C108,50 116,40 112,28 C109,18 98,14 88,17 C84,6 70,1 57,6 C47,9 41,18 40,27 C29,24 16,30 14,41 C13,46 18,50 25,50 Z"/>
+    </svg>
+    <!-- 구름 2 -->
+    <svg class="cloud-anim-delay absolute top-14 right-8 w-32 sm:w-44 text-white/80" viewBox="0 0 120 60" fill="currentColor">
+      <path d="M25,50 L95,50 C108,50 116,40 112,28 C109,18 98,14 88,17 C84,6 70,1 57,6 C47,9 41,18 40,27 C29,24 16,30 14,41 C13,46 18,50 25,50 Z"/>
+    </svg>
+    <!-- 잔디꽃 장식 -->
+    <div class="absolute bottom-3 left-6 text-2xl sm:text-3xl opacity-80">🌼</div>
+    <div class="absolute bottom-5 right-10 text-2xl sm:text-3xl opacity-80">🌷</div>
+    <div class="absolute bottom-12 left-1/4 text-xl opacity-70">🍀</div>
+  </div>
+
+  <!-- 최상단 헤더 바 -->
+  <header class="relative z-20 w-full max-w-5xl mx-auto px-3 pt-3 sm:px-6 sm:pt-4 flex items-center justify-between">
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="w-11 h-11 sm:w-12 sm:h-12 bg-amber-400 rounded-2xl border-4 border-white shadow-md flex items-center justify-center text-2xl sm:text-3xl">
+        🐹
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-3xl text-slate-900 drop-shadow-sm tracking-tight leading-none">
+          두더지 숫자 팡팡!
+        </h1>
+        <p class="text-xs sm:text-sm text-sky-900/80 font-sans font-bold mt-0.5">초등 1학년 신나는 수학 놀이</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- 최고 기록 보기 버튼 -->
+      <button id="btn-open-records" type="button"
+        class="btn-3d bg-amber-400 hover:bg-amber-300 text-amber-950 px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl border-2 border-white shadow-[0_4px_0_#B45309] text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+        <span>🏆</span>
+        <span class="hidden sm:inline">최고 기록</span>
+      </button>
+
+      <!-- 효과음 음소거 토글 버튼 -->
+      <button id="btn-sound-toggle" type="button" aria-label="소리 켜기/끄기"
+        class="btn-3d bg-white hover:bg-slate-50 text-slate-800 px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl border-2 border-sky-200 shadow-[0_4px_0_#94A3B8] text-lg sm:text-xl cursor-pointer">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="relative z-20 flex-1 w-full max-w-5xl mx-auto px-3 py-3 sm:px-6 sm:py-4 flex flex-col justify-center">
+
+    <!-- ==================== 1. 시작 및 설정 화면 ==================== -->
+    <section id="screen-setup" class="bg-white/95 backdrop-blur-sm rounded-3xl border-4 border-amber-300 shadow-2xl p-4 sm:p-7 space-y-5">
+      
+      <!-- Step 1: 게임 모드 선택 -->
+      <div>
+        <div class="flex items-center gap-2 mb-2.5">
+          <span class="bg-amber-400 text-amber-950 text-sm sm:text-base px-3 py-0.5 rounded-full">1단계</span>
+          <h2 class="text-lg sm:text-2xl text-slate-800">어떤 숫자 놀이를 할까요?</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="mode-selector">
+          <!-- 모드 1 -->
+          <button type="button" data-mode="find"
+            class="mode-card btn-3d text-left p-3.5 sm:p-4 rounded-2xl border-4 border-sky-400 bg-sky-50 shadow-[0_5px_0_#0284C7] flex items-center gap-3.5 cursor-pointer">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-sky-400 text-white text-2xl sm:text-3xl flex items-center justify-center shrink-0 shadow-inner">
+              🔍
+            </div>
+            <div>
+              <div class="text-lg sm:text-xl text-sky-950">1. 목표 숫자 찾기</div>
+              <div class="text-xs sm:text-sm text-sky-700 font-sans font-medium">제시된 숫자를 든 두더지 잡기!</div>
+            </div>
+          </button>
+
+          <!-- 모드 2 -->
+          <button type="button" data-mode="make10"
+            class="mode-card btn-3d text-left p-3.5 sm:p-4 rounded-2xl border-4 border-slate-200 bg-white hover:bg-rose-50/50 shadow-[0_5px_0_#CBD5E1] flex items-center gap-3.5 cursor-pointer">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-rose-400 text-white text-2xl sm:text-3xl flex items-center justify-center shrink-0 shadow-inner">
+              🔟
+            </div>
+            <div>
+              <div class="text-lg sm:text-xl text-slate-800">2. 10 만들기 짝꿍</div>
+              <div class="text-xs sm:text-sm text-slate-600 font-sans font-medium">합해서 10이 되는 짝꿍 숫자 잡기!</div>
+            </div>
+          </button>
+
+          <!-- 모드 3 -->
+          <button type="button" data-mode="calc"
+            class="mode-card btn-3d text-left p-3.5 sm:p-4 rounded-2xl border-4 border-slate-200 bg-white hover:bg-emerald-50/50 shadow-[0_5px_0_#CBD5E1] flex items-center gap-3.5 cursor-pointer">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500 text-white text-2xl sm:text-3xl flex items-center justify-center shrink-0 shadow-inner">
+              ➕
+            </div>
+            <div>
+              <div class="text-lg sm:text-xl text-slate-800">3. 덧셈·뺄셈 정답 잡기</div>
+              <div class="text-xs sm:text-sm text-slate-600 font-sans font-medium">식(예: 4+5)을 보고 정답 잡기!</div>
+            </div>
+          </button>
+
+          <!-- 모드 4 -->
+          <button type="button" data-mode="oddeven"
+            class="mode-card btn-3d text-left p-3.5 sm:p-4 rounded-2xl border-4 border-slate-200 bg-white hover:bg-purple-50/50 shadow-[0_5px_0_#CBD5E1] flex items-center gap-3.5 cursor-pointer">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-purple-500 text-white text-2xl sm:text-3xl flex items-center justify-center shrink-0 shadow-inner">
+              🎲
+            </div>
+            <div>
+              <div class="text-lg sm:text-xl text-slate-800">4. 홀수 / 짝수 잡기</div>
+              <div class="text-xs sm:text-sm text-slate-600 font-sans font-medium">홀수 또는 짝수 두더지만 골라 잡기!</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 모드별 세부 범위 옵션 (동적 표시) -->
+      <div id="sub-option-box" class="bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🎯</span>
+          <span id="sub-option-label" class="text-base sm:text-lg text-amber-950">숫자 범위 선택:</span>
+        </div>
+        <div id="sub-option-buttons" class="flex flex-wrap gap-2">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+
+      <!-- Step 2: 수업/연습 환경 설정 -->
+      <div>
+        <div class="flex items-center gap-2 mb-2.5">
+          <span class="bg-emerald-500 text-white text-sm sm:text-base px-3 py-0.5 rounded-full">2단계</span>
+          <h2 class="text-lg sm:text-2xl text-slate-800">게임 설정을 골라주세요</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- 제한 시간 -->
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3">
+            <div class="text-sm sm:text-base text-slate-600 mb-2 flex items-center gap-1.5">
+              <span>⏱️</span> <span>제한 시간</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5" id="opt-time">
+              <button type="button" data-val="30" class="opt-btn py-2 rounded-xl border-2 border-slate-200 bg-white text-base sm:text-lg cursor-pointer">30초</button>
+              <button type="button" data-val="60" class="opt-btn py-2 rounded-xl border-2 border-sky-500 bg-sky-500 text-white text-base sm:text-lg shadow-sm cursor-pointer">60초</button>
+              <button type="button" data-val="90" class="opt-btn py-2 rounded-xl border-2 border-slate-200 bg-white text-base sm:text-lg cursor-pointer">90초</button>
+            </div>
+          </div>
+
+          <!-- 두더지 속도 -->
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3">
+            <div class="text-sm sm:text-base text-slate-600 mb-2 flex items-center gap-1.5">
+              <span>⚡</span> <span>두더지 속도</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5" id="opt-speed">
+              <button type="button" data-val="slow" class="opt-btn py-2 rounded-xl border-2 border-emerald-500 bg-emerald-500 text-white text-sm sm:text-base shadow-sm cursor-pointer">느리게<span class="block text-[11px] font-sans opacity-90">초1 입문</span></button>
+              <button type="button" data-val="normal" class="opt-btn py-2 rounded-xl border-2 border-slate-200 bg-white text-sm sm:text-base cursor-pointer">보통<span class="block text-[11px] font-sans text-slate-400">연습용</span></button>
+              <button type="button" data-val="fast" class="opt-btn py-2 rounded-xl border-2 border-slate-200 bg-white text-sm sm:text-base cursor-pointer">빠르게<span class="block text-[11px] font-sans text-slate-400">도전!</span></button>
+            </div>
+          </div>
+
+          <!-- 구멍 개수 -->
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3">
+            <div class="text-sm sm:text-base text-slate-600 mb-2 flex items-center gap-1.5">
+              <span>🕳️</span> <span>구멍 개수</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="opt-holes">
+              <button type="button" data-val="6" class="opt-btn py-2 rounded-xl border-2 border-slate-200 bg-white text-base sm:text-lg cursor-pointer">6칸 (3×2)</button>
+              <button type="button" data-val="9" class="opt-btn py-2 rounded-xl border-2 border-amber-500 bg-amber-500 text-white text-base sm:text-lg shadow-sm cursor-pointer">9칸 (3×3)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 게임 시작 큰 버튼 -->
+      <div class="pt-1">
+        <button id="btn-start-game" type="button"
+          class="btn-3d w-full py-4 sm:py-5 rounded-3xl bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-white text-2xl sm:text-3xl border-4 border-white shadow-[0_7px_0_#C2410C] flex items-center justify-center gap-3 cursor-pointer">
+          <span>🔨</span>
+          <span>게임 시작하기!</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 게임 플레이 화면 ==================== -->
+    <section id="screen-game" class="hidden flex-col gap-3 sm:gap-4">
+      
+      <!-- 상단 상태 표시줄 (점수, 콤보, 남은 시간, 그만하기) -->
+      <div class="grid grid-cols-4 gap-2 sm:gap-3 bg-white/95 backdrop-blur-sm p-2.5 sm:p-3.5 rounded-3xl border-4 border-white shadow-lg items-center">
+        <!-- 점수 -->
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl px-2 py-1.5 sm:px-4 sm:py-2 text-center">
+          <div class="text-xs sm:text-sm text-sky-700">점수</div>
+          <div id="hud-score" class="text-xl sm:text-3xl text-sky-950 font-num">0</div>
+        </div>
+
+        <!-- 콤보 -->
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl px-2 py-1.5 sm:px-4 sm:py-2 text-center">
+          <div class="text-xs sm:text-sm text-amber-700">연속 정답</div>
+          <div id="hud-combo" class="text-xl sm:text-3xl text-orange-600 font-num">0🔥</div>
+        </div>
+
+        <!-- 남은 시간 -->
+        <div id="hud-time-box" class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl px-2 py-1.5 sm:px-4 sm:py-2 text-center transition-colors">
+          <div class="text-xs sm:text-sm text-emerald-700">남은 시간</div>
+          <div id="hud-time" class="text-xl sm:text-3xl text-emerald-950 font-num">60초</div>
+        </div>
+
+        <!-- 중단/처음으로 버튼 -->
+        <button id="btn-quit-game" type="button"
+          class="btn-3d h-full bg-rose-100 hover:bg-rose-200 text-rose-800 border-2 border-rose-300 rounded-2xl py-2 px-2 text-sm sm:text-lg shadow-[0_4px_0_#FDA4AF] flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer">
+          <span>🏠</span>
+          <span>처음으로</span>
+        </button>
+      </div>
+
+      <!-- 중앙 미션 배너 (크고 선명한 목표 안내판) -->
+      <div id="mission-banner" class="bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 border-4 border-amber-400 rounded-3xl px-4 py-3 sm:px-6 sm:py-4 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+        <div class="flex items-center gap-2.5">
+          <span id="mission-badge" class="bg-amber-500 text-white text-sm sm:text-base px-3 py-1 rounded-full shrink-0">미션</span>
+          <span id="mission-subtext" class="text-base sm:text-xl text-amber-900">알맞은 두더지를 잡아요!</span>
+        </div>
+        <div id="mission-target-box" class="bg-white border-4 border-orange-400 rounded-2xl px-5 py-1.5 sm:px-8 sm:py-2 shadow-inner">
+          <span id="mission-main-text" class="text-3xl sm:text-5xl text-orange-600 font-num tracking-wide">7</span>
+        </div>
+      </div>
+
+      <!-- 두더지 잔디밭 게임 보드 -->
+      <div id="mole-board" class="bg-green-500/40 backdrop-blur-[2px] border-4 border-green-600/40 rounded-3xl p-3 sm:p-6 shadow-inner grid grid-cols-3 gap-2 sm:gap-5 items-center justify-items-center">
+        <!-- JS로 6개 또는 9개의 구멍 동적 생성 -->
+      </div>
+
+    </section>
+
+    <!-- ==================== 3. 결과 화면 ==================== -->
+    <section id="screen-result" class="hidden bg-white/95 backdrop-blur-sm rounded-3xl border-4 border-amber-400 shadow-2xl p-5 sm:p-8 text-center space-y-5">
+      <div class="inline-block bg-amber-100 border-2 border-amber-300 text-amber-900 px-4 py-1 rounded-full text-base sm:text-lg">
+        🎉 참 잘했어요! 놀이 끝! 🎉
+      </div>
+
+      <h2 id="result-title" class="text-3xl sm:text-5xl text-orange-500 drop-shadow-sm">
+        최고의 숫자 탐험가!
+      </h2>
+
+      <!-- 새 기록 달성 배지 -->
+      <div id="new-record-badge" class="hidden animate-bounce inline-flex items-center gap-2 bg-rose-500 text-white px-5 py-1.5 rounded-full text-lg sm:text-xl shadow-md">
+        <span>👑</span>
+        <span>와우! 새로운 최고 기록 달성!</span>
+      </div>
+
+      <!-- 결과 통계 카드 4개 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto">
+        <div class="bg-sky-50 border-3 border-sky-300 rounded-2xl p-3.5 sm:p-4">
+          <div class="text-sm sm:text-base text-sky-700 mb-1">최종 점수</div>
+          <div id="res-score" class="text-3xl sm:text-4xl text-sky-950 font-num">0점</div>
+        </div>
+        <div class="bg-emerald-50 border-3 border-emerald-300 rounded-2xl p-3.5 sm:p-4">
+          <div class="text-sm sm:text-base text-emerald-700 mb-1">맞힌 두더지</div>
+          <div id="res-hits" class="text-3xl sm:text-4xl text-emerald-950 font-num">0마리</div>
+        </div>
+        <div class="bg-amber-50 border-3 border-amber-300 rounded-2xl p-3.5 sm:p-4">
+          <div class="text-sm sm:text-base text-amber-700 mb-1">정확도</div>
+          <div id="res-accuracy" class="text-3xl sm:text-4xl text-amber-950 font-num">0%</div>
+        </div>
+        <div class="bg-purple-50 border-3 border-purple-300 rounded-2xl p-3.5 sm:p-4">
+          <div class="text-sm sm:text-base text-purple-700 mb-1">최고 연속 정답</div>
+          <div id="res-max-combo" class="text-3xl sm:text-4xl text-purple-950 font-num">0콤보</div>
+        </div>
+      </div>
+
+      <!-- 하단 액션 버튼 -->
+      <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2 max-w-xl mx-auto">
+        <button id="btn-play-again" type="button"
+          class="btn-3d flex-1 py-4 rounded-2xl bg-gradient-to-b from-emerald-400 to-green-600 text-white text-xl sm:text-2xl border-4 border-white shadow-[0_6px_0_#15803D] flex items-center justify-center gap-2 cursor-pointer">
+          <span>🔄</span>
+          <span>한 번 더 하기</span>
+        </button>
+        <button id="btn-go-home" type="button"
+          class="btn-3d flex-1 py-4 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 text-white text-xl sm:text-2xl border-4 border-white shadow-[0_6px_0_#1D4ED8] flex items-center justify-center gap-2 cursor-pointer">
+          <span>🏠</span>
+          <span>다른 놀이 고르기</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 4. 최고 기록 모달 ==================== -->
+  <div id="modal-records" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-amber-400 shadow-2xl w-full max-w-lg p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl sm:text-3xl">🏆</span>
+          <h3 class="text-xl sm:text-2xl text-slate-800">놀이별 최고 기록 (Top 5)</h3>
+        </div>
+        <button id="btn-close-records" type="button"
+          class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xl flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- 기록 탭 선택 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="record-tabs">
+        <button type="button" data-rmode="find" class="rec-tab py-2 px-2 rounded-xl bg-sky-500 text-white text-sm cursor-pointer">숫자 찾기</button>
+        <button type="button" data-rmode="make10" class="rec-tab py-2 px-2 rounded-xl bg-slate-100 text-slate-700 text-sm cursor-pointer">10 만들기</button>
+        <button type="button" data-rmode="calc" class="rec-tab py-2 px-2 rounded-xl bg-slate-100 text-slate-700 text-sm cursor-pointer">덧셈·뺄셈</button>
+        <button type="button" data-rmode="oddeven" class="rec-tab py-2 px-2 rounded-xl bg-slate-100 text-slate-700 text-sm cursor-pointer">홀수·짝수</button>
+      </div>
+
+      <!-- 기록 리스트 -->
+      <div id="record-list-container" class="min-h-[210px] bg-slate-50 rounded-2xl p-3 border-2 border-slate-200 space-y-2">
+        <!-- JS로 채워짐 -->
+      </div>
+
+      <!-- 기록 초기화 확인 영역 (alert/confirm 미사용 인라인 UI) -->
+      <div class="flex items-center justify-between pt-1">
+        <div id="reset-confirm-area" class="flex items-center gap-2">
+          <button id="btn-ask-reset" type="button" class="text-xs sm:text-sm text-rose-500 hover:text-rose-700 underline font-sans cursor-pointer">
+            기록 모두 지우기
+          </button>
+        </div>
+        <button id="btn-close-records-bottom" type="button"
+          class="btn-3d bg-amber-400 hover:bg-amber-300 text-amber-950 px-5 py-2 rounded-xl border-2 border-amber-500 shadow-[0_3px_0_#B45309] text-base cursor-pointer">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 푸터 -->
+  <footer class="relative z-10 text-center py-2 text-xs sm:text-sm text-green-950/75 font-sans font-semibold">
+    초등 1학년 수학 교실 &amp; 가정 학습용 • 터치스크린 / 전자칠판 지원
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * 두더지 숫자 게임 (초등 1학년용) - 완전 오프라인 단일 HTML 스크립트
+     * ============================================================================
+     */
+
+    // 1. Web Audio API 효과음 합성기 (외부 사운드 파일 불필요)
+    class SoundEffects {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      // 뿅망치 타격 + 경쾌한 상승 화음 (정답)
+      playHit(combo = 1) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+
+        // 1) '뿅!' 타격음
+        const osc1 = this.ctx.createOscillator();
+        const gain1 = this.ctx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(280, now);
+        osc1.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+        gain1.gain.setValueAtTime(0.35, now);
+        gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc1.connect(gain1);
+        gain1.connect(this.ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.12);
+
+        // 2) '딩동!' 밝은 멜로디 (콤보에 따라 음정 살짝 상승)
+        const pitchBoost = Math.min(combo - 1, 8) * 25;
+        const notes = [523.25 + pitchBoost, 659.25 + pitchBoost, 783.99 + pitchBoost];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + 0.05 + idx * 0.05);
+          gain.gain.setValueAtTime(0.22, now + 0.05 + idx * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25 + idx * 0.05);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + 0.05 + idx * 0.05);
+          osc.stop(now + 0.26 + idx * 0.05);
+        });
+      }
+
+      // '띠용~' 오답 효과음
+      playWrong() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(140, now + 0.12);
+        osc.frequency.linearRampToValueAtTime(185, now + 0.22);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.36);
+
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.38);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      }
+
+      // 두더지가 쏙 올라올 때 가벼운 팝 소리
+      playPop() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.06);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
+      // 게임 종료 팡파르
+      playFinish() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const melody = [523.25, 659.25, 783.99, 1046.50];
+        melody.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.12);
+          gain.gain.setValueAtTime(0.28, now + i * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.12);
+          osc.stop(now + i * 0.12 + 0.46);
+        });
+      }
+    }
+
+    const sfx = new SoundEffects();
+
+    // 2. 게임 설정 및 상태 변수
+    const STORAGE_KEY = 'whack_mole_math_g1_records_v1';
+
+    const state = {
+      mode: 'find',         // 'find' | 'make10' | 'calc' | 'oddeven'
+      subOption: '20',      // find: '20'|'50', make10: '10', calc: '10'|'20', oddeven: '20'|'50'
+      duration: 60,         // 30 | 60 | 90
+      speed: 'slow',        // 'slow' | 'normal' | 'fast'
+      holeCount: 9,         // 6 | 9
+
+      // 플레이 중 상태
+      isPlaying: false,
+      timeLeft: 60,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      hits: 0,
+      totalClicks: 0,
+
+      // 현재 출제 문제
+      currentMission: null, // { badge, subtext, mainText, checkFn, generateCorrectFn, generateWrongFn }
+      holes: [],            // 각 구멍 상태 배열
+      timerInterval: null,
+      spawnTimeout: null,
+      activeRecordTab: 'find'
+    };
+
+    // 속도별 타이밍 설정 (ms) - 초1 학생들이 충분히 숫자를 읽고 반응할 수 있도록 여유 있게 설계
+    const SPEED_CONFIG = {
+      slow:   { stayMin: 2700, stayMax: 3500, spawnInterval: 1150, maxActiveRatio: 0.45 },
+      normal: { stayMin: 2000, stayMax: 2600, spawnInterval: 880,  maxActiveRatio: 0.55 },
+      fast:   { stayMin: 1400, stayMax: 1900, spawnInterval: 650,  maxActiveRatio: 0.65 }
+    };
+
+    // 모드 메타 정보
+    const MODE_INFO = {
+      find: {
+        name: '목표 숫자 찾기',
+        subLabel: '숫자 범위 선택:',
+        options: [
+          { val: '20', label: '1 ~ 20 (기초)' },
+          { val: '50', label: '1 ~ 50 (심화)' }
+        ]
+      },
+      make10: {
+        name: '10 만들기 짝꿍',
+        subLabel: '놀이 방법 안내:',
+        options: [
+          { val: '10', label: '합이 10이 되는 짝꿍 숫자 찾기 (1~9)' }
+        ]
+      },
+      calc: {
+        name: '덧셈·뺄셈 정답 잡기',
+        subLabel: '연산 난이도 선택:',
+        options: [
+          { val: '10', label: '10 이내 덧셈·뺄셈' },
+          { val: '20', label: '20 이내 덧셈·뺄셈' }
+        ]
+      },
+      oddeven: {
+        name: '홀수 / 짝수 잡기',
+        subLabel: '숫자 범위 선택:',
+        options: [
+          { val: '20', label: '1 ~ 20 사이 홀수·짝수' },
+          { val: '50', label: '1 ~ 50 사이 홀수·짝수' }
+        ]
+      }
+    };
+
+    // DOM 요소 참조
+    const el = {
+      screenSetup: document.getElementById('screen-setup'),
+      screenGame: document.getElementById('screen-game'),
+      screenResult: document.getElementById('screen-result'),
+      subOptionLabel: document.getElementById('sub-option-label'),
+      subOptionButtons: document.getElementById('sub-option-buttons'),
+      moleBoard: document.getElementById('mole-board'),
+      hudScore: document.getElementById('hud-score'),
+      hudCombo: document.getElementById('hud-combo'),
+      hudTime: document.getElementById('hud-time'),
+      hudTimeBox: document.getElementById('hud-time-box'),
+      missionBanner: document.getElementById('mission-banner'),
+      missionBadge: document.getElementById('mission-badge'),
+      missionSubtext: document.getElementById('mission-subtext'),
+      missionMainText: document.getElementById('mission-main-text'),
+      btnSoundToggle: document.getElementById('btn-sound-toggle'),
+      modalRecords: document.getElementById('modal-records'),
+      recordListContainer: document.getElementById('record-list-container'),
+      resetConfirmArea: document.getElementById('reset-confirm-area')
+    };
+
+    // 3. 유틸리티 함수
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // 4. 설정 화면 UI 초기화 및 이벤트 바인딩
+    function renderSubOptions() {
+      const info = MODE_INFO[state.mode];
+      el.subOptionLabel.textContent = info.subLabel;
+
+      // 기본 선택값 보정
+      if (!info.options.some(o => o.val === state.subOption)) {
+        state.subOption = info.options[0].val;
+      }
+
+      el.subOptionButtons.innerHTML = info.options.map(opt => {
+        const isSelected = opt.val === state.subOption;
+        const activeClass = isSelected
+          ? 'bg-amber-500 text-white border-amber-600 shadow-sm'
+          : 'bg-white text-amber-950 border-amber-300 hover:bg-amber-100';
+        return `
+          <button type="button" data-subval="${opt.val}"
+            class="sub-opt-btn px-3.5 py-1.5 rounded-xl border-2 text-sm sm:text-base transition cursor-pointer ${activeClass}">
+            ${opt.label}
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.sub-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.subOption = btn.dataset.subval;
+          renderSubOptions();
+        });
+      });
+    }
+
+    // 모드 카드 선택
+    document.querySelectorAll('.mode-card').forEach(card => {
+      card.addEventListener('click', () => {
+        state.mode = card.dataset.mode;
+
+        const colorMap = {
+          find:    { border: 'border-sky-400', bg: 'bg-sky-50', shadow: 'shadow-[0_5px_0_#0284C7]' },
+          make10:  { border: 'border-rose-400', bg: 'bg-rose-50', shadow: 'shadow-[0_5px_0_#E11D48]' },
+          calc:    { border: 'border-emerald-400', bg: 'bg-emerald-50', shadow: 'shadow-[0_5px_0_#059669]' },
+          oddeven: { border: 'border-purple-400', bg: 'bg-purple-50', shadow: 'shadow-[0_5px_0_#7C3AED]' }
+        };
+
+        document.querySelectorAll('.mode-card').forEach(c => {
+          c.className = 'mode-card btn-3d text-left p-3.5 sm:p-4 rounded-2xl border-4 border-slate-200 bg-white shadow-[0_5px_0_#CBD5E1] flex items-center gap-3.5 cursor-pointer';
+        });
+
+        const theme = colorMap[state.mode];
+        card.className = `mode-card btn-3d text-left p-3.5 sm:p-4 rounded-2xl border-4 ${theme.border} ${theme.bg} ${theme.shadow} flex items-center gap-3.5 cursor-pointer`;
+
+        renderSubOptions();
+      });
+    });
+
+    // 옵션 그룹 버튼 헬퍼
+    function bindOptionGroup(containerId, stateKey, activeClasses, isNumber = false) {
+      const container = document.getElementById(containerId);
+      const buttons = container.querySelectorAll('.opt-btn');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state[stateKey] = isNumber ? Number(btn.dataset.val) : btn.dataset.val;
+          buttons.forEach(b => {
+            b.className = 'opt-btn py-2 rounded-xl border-2 border-slate-200 bg-white text-slate-800 text-sm sm:text-base cursor-pointer';
+            const subSpan = b.querySelector('span');
+            if (subSpan) subSpan.className = 'block text-[11px] font-sans text-slate-400';
+          });
+          btn.className = `opt-btn py-2 rounded-xl border-2 ${activeClasses} text-white text-sm sm:text-base shadow-sm cursor-pointer`;
+          const activeSub = btn.querySelector('span');
+          if (activeSub) activeSub.className = 'block text-[11px] font-sans opacity-90';
+        });
+      });
+    }
+
+    bindOptionGroup('opt-time', 'duration', 'border-sky-500 bg-sky-500', true);
+    bindOptionGroup('opt-speed', 'speed', 'border-emerald-500 bg-emerald-500', false);
+    bindOptionGroup('opt-holes', 'holeCount', 'border-amber-500 bg-amber-500', true);
+
+    // 음소거 토글
+    el.btnSoundToggle.addEventListener('click', () => {
+      sfx.muted = !sfx.muted;
+      el.btnSoundToggle.textContent = sfx.muted ? '🔇' : '🔊';
+      if (!sfx.muted) sfx.playPop();
+    });
+
+    // 5. SVG 귀여운 두더지 그래픽 생성기
+    function createMoleSVG(index) {
+      return `
+        <svg viewBox="0 0 160 165" class="w-full h-full overflow-visible drop-shadow-md">
+          <!-- 두더지 귀 -->
+          <circle cx="42" cy="48" r="14" fill="#92400E" stroke="#451A03" stroke-width="3"/>
+          <circle cx="42" cy="48" r="7" fill="#FDBA74"/>
+          <circle cx="118" cy="48" r="14" fill="#92400E" stroke="#451A03" stroke-width="3"/>
+          <circle cx="118" cy="48" r="7" fill="#FDBA74"/>
+
+          <!-- 두더지 몸통/머리 -->
+          <path d="M30,155 L30,72 C30,32 130,32 130,72 L130,155 Z" fill="#B45309" stroke="#451A03" stroke-width="4"/>
+          <!-- 배 부분 밝은 털 -->
+          <ellipse cx="80" cy="115" rx="34" ry="35" fill="#D97706" opacity="0.55"/>
+
+          <!-- 머리 위 새싹 포인트 -->
+          <path d="M80,38 Q75,20 63,22 Q72,32 80,38 Z" fill="#22C55E" stroke="#15803D" stroke-width="2"/>
+          <path d="M80,38 Q87,18 99,22 Q89,32 80,38 Z" fill="#4ADE80" stroke="#15803D" stroke-width="2"/>
+
+          <!-- 기본 눈 (평상시) -->
+          <g class="eyes-normal">
+            <circle cx="58" cy="64" r="7.5" fill="#1E293B"/>
+            <circle cx="55.5" cy="61.5" r="2.8" fill="#FFFFFF"/>
+            <circle cx="102" cy="64" r="7.5" fill="#1E293B"/>
+            <circle cx="99.5" cy="61.5" r="2.8" fill="#FFFFFF"/>
+          </g>
+
+          <!-- 어지러운 눈 (맞았을 때 X_X) -->
+          <g class="eyes-dizzy" style="display:none;">
+            <path d="M51,57 L65,71 M65,57 L51,71" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
+            <path d="M95,57 L109,71 M109,57 L95,71" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
+          </g>
+
+          <!-- 발그레한 볼터치 -->
+          <ellipse cx="44" cy="75" rx="8" ry="5" fill="#FB7185" opacity="0.75"/>
+          <ellipse cx="116" cy="75" rx="8" ry="5" fill="#FB7185" opacity="0.75"/>
+
+          <!-- 코와 입 -->
+          <ellipse cx="80" cy="73" rx="10" ry="7" fill="#F43F5E" stroke="#881337" stroke-width="2.5"/>
+          <ellipse cx="77" cy="71" rx="3" ry="1.8" fill="#FFE4E6"/>
+          <path d="M72,83 Q80,90 88,83" fill="none" stroke="#451A03" stroke-width="3" stroke-linecap="round"/>
+
+          <!-- 숫자 팻말 (나무 보드) -->
+          <g transform="translate(0, 4)">
+            <!-- 팻말 기둥 -->
+            <rect x="74" y="132" width="12" height="25" fill="#78350F" stroke="#451A03" stroke-width="2.5"/>
+            <!-- 팻말 판자 -->
+            <rect x="26" y="92" width="108" height="48" rx="12" fill="#FEF3C7" stroke="#92400E" stroke-width="4"/>
+            <rect x="31" y="97" width="98" height="38" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <!-- 숫자 텍스트 -->
+            <text id="mole-num-${index}" x="80" y="126" text-anchor="middle" fill="#1E293B"
+              font-family="'Jua', 'Noto Sans KR', sans-serif" font-size="33" font-weight="900">
+              7
+            </text>
+          </g>
+
+          <!-- 팻말을 잡은 두더지 앞발 -->
+          <ellipse cx="29" cy="116" rx="10" ry="8" fill="#B45309" stroke="#451A03" stroke-width="3"/>
+          <ellipse cx="131" cy="116" rx="10" ry="8" fill="#B45309" stroke="#451A03" stroke-width="3"/>
+        </svg>
+      `;
+    }
+
+    // 6. 게임 보드(구멍 6개 또는 9개) 생성
+    function buildBoard() {
+      el.moleBoard.innerHTML = '';
+      state.holes = [];
+
+      // 6칸일 때와 9칸일 때 반응형 그리드 간격 조정
+      if (state.holeCount === 6) {
+        el.moleBoard.className = 'bg-green-600/35 backdrop-blur-[2px] border-4 border-green-700/30 rounded-3xl p-4 sm:p-7 shadow-inner grid grid-cols-3 gap-3 sm:gap-7 items-center justify-items-center';
+      } else {
+        el.moleBoard.className = 'bg-green-600/35 backdrop-blur-[2px] border-4 border-green-700/30 rounded-3xl p-3 sm:p-5 shadow-inner grid grid-cols-3 gap-2 sm:gap-4 items-center justify-items-center';
+      }
+
+      for (let i = 0; i < state.holeCount; i++) {
+        const holeEl = document.createElement('div');
+        holeEl.className = 'hole-container';
+        holeEl.dataset.index = i;
+        holeEl.innerHTML = `
+          <div class="hole-rim-front"></div>
+          <div class="mole-mask">
+            <div class="mole-actor" id="mole-actor-${i}">
+              ${createMoleSVG(i)}
+            </div>
+          </div>
+          <div class="hole-lip-overlay"></div>
+        `;
+
+        // 터치스크린(전자칠판/태블릿)과 마우스 클릭 모두 즉각 반응하도록 pointerdown 사용
+        holeEl.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          handleHoleTap(i, e.clientX, e.clientY);
+        });
+
+        el.moleBoard.appendChild(holeEl);
+
+        state.holes.push({
+          index: i,
+          isUp: false,
+          isBonked: false,
+          value: null,
+          isTarget: false,
+          hideTimer: null,
+          actorEl: document.getElementById(`mole-actor-${i}`),
+          numEl: document.getElementById(`mole-num-${i}`)
+        });
+      }
+    }
+
+    // 7. 모드별 수학 미션(문제) 생성기
+    function generateMission() {
+      const mode = state.mode;
+      const maxRange = Number(state.subOption) || 20;
+
+      if (mode === 'find') {
+        const target = randInt(1, maxRange);
+        return {
+          badge: '숫자 찾기',
+          subtext: `숫자 ${target}을(를) 든 두더지를 잡아요!`,
+          mainText: `${target}`,
+          checkFn: (val) => val === target,
+          getCorrectVal: () => target,
+          getWrongVal: () => {
+            let n;
+            do { n = randInt(1, maxRange); } while (n === target);
+            return n;
+          }
+        };
+      }
+
+      if (mode === 'make10') {
+        const given = randInt(1, 9);
+        const partner = 10 - given;
+        return {
+          badge: '10 만들기',
+          subtext: `합해서 10이 되는 짝꿍 숫자를 잡아요!`,
+          mainText: `${given} + ? = 10`,
+          checkFn: (val) => val === partner,
+          getCorrectVal: () => partner,
+          getWrongVal: () => {
+            let n;
+            do { n = randInt(1, 9); } while (n === partner);
+            return n;
+          }
+        };
+      }
+
+      if (mode === 'calc') {
+        const limit = Number(state.subOption) || 10;
+        const isAdd = Math.random() < 0.55; // 덧셈 55%, 뺄셈 45%
+        let a, b, ans, expr;
+
+        if (isAdd) {
+          ans = randInt(2, limit);
+          a = randInt(1, ans - 1);
+          b = ans - a;
+          expr = `${a} + ${b} = ?`;
+        } else {
+          a = randInt(2, limit);
+          b = randInt(1, a - 1);
+          ans = a - b;
+          expr = `${a} - ${b} = ?`;
+        }
+
+        return {
+          badge: '덧셈·뺄셈',
+          subtext: `식과 알맞은 정답 숫자를 잡아요!`,
+          mainText: expr,
+          checkFn: (val) => val === ans,
+          getCorrectVal: () => ans,
+          getWrongVal: () => {
+            let n;
+            do {
+              // 헷갈리기 쉬운 인접 숫자 우선 생성
+              const offset = pickRandom([-3, -2, -1, 1, 2, 3, 4]);
+              n = ans + offset;
+              if (n < 0 || n > limit) n = randInt(0, limit);
+            } while (n === ans);
+            return n;
+          }
+        };
+      }
+
+      if (mode === 'oddeven') {
+        const wantOdd = Math.random() < 0.5;
+        const label = wantOdd ? '홀수' : '짝수';
+        const hint = wantOdd ? '1, 3, 5, 7, 9...' : '2, 4, 6, 8, 10...';
+        return {
+          badge: '홀수·짝수',
+          subtext: `둘씩 짝지을 수 ${wantOdd ? '없는' : '있는'} 숫자 (${hint})`,
+          mainText: `${label} 잡기!`,
+          checkFn: (val) => (val % 2 === 1) === wantOdd,
+          getCorrectVal: () => {
+            let n;
+            do { n = randInt(1, maxRange); } while ((n % 2 === 1) !== wantOdd);
+            return n;
+          },
+          getWrongVal: () => {
+            let n;
+            do { n = randInt(1, maxRange); } while ((n % 2 === 1) === wantOdd);
+            return n;
+          }
+        };
+      }
+    }
+
+    function applyNewMission() {
+      state.currentMission = generateMission();
+      el.missionBadge.textContent = state.currentMission.badge;
+      el.missionSubtext.textContent = state.currentMission.subtext;
+      el.missionMainText.textContent = state.currentMission.mainText;
+
+      // 배너 바운스 효과
+      el.missionBanner.classList.remove('pop-quest');
+      void el.missionBanner.offsetWidth;
+      el.missionBanner.classList.add('pop-quest');
+
+      // 현재 올라와 있는 두더지들의 정답 여부 재계산 (문제 변경 직후 공정성 확보)
+      state.holes.forEach(h => {
+        if (h.isUp && !h.isBonked && h.value !== null) {
+          h.isTarget = state.currentMission.checkFn(h.value);
+        }
+      });
+    }
+
+    // 8. 두더지 출현 및 퇴장 로직
+    function spawnMole() {
+      if (!state.isPlaying) return;
+
+      const cfg = SPEED_CONFIG[state.speed];
+      const upHoles = state.holes.filter(h => h.isUp);
+      const maxUp = Math.max(2, Math.floor(state.holeCount * cfg.maxActiveRatio));
+
+      if (upHoles.length < maxUp) {
+        const available = state.holes.filter(h => !h.isUp);
+        if (available.length > 0) {
+          const chosen = pickRandom(available);
+
+          // 현재 올라와 있는 두더지 중 정답이 하나도 없으면 최소 65% 확률로 정답 출현 보장
+          const hasTargetCurrently = upHoles.some(h => h.isTarget && !h.isBonked);
+          const shouldBeTarget = hasTargetCurrently ? (Math.random() < 0.45) : (Math.random() < 0.72);
+
+          const numVal = shouldBeTarget
+            ? state.currentMission.getCorrectVal()
+            : state.currentMission.getWrongVal();
+
+          showMoleInHole(chosen, numVal, state.currentMission.checkFn(numVal));
+        }
+      }
+
+      // 다음 출현 예약
+      const jitter = randInt(-150, 200);
+      state.spawnTimeout = setTimeout(spawnMole, Math.max(380, cfg.spawnInterval + jitter));
+    }
+
+    function showMoleInHole(hole, value, isTarget) {
+      if (hole.hideTimer) clearTimeout(hole.hideTimer);
+
+      hole.isUp = true;
+      hole.isBonked = false;
+      hole.value = value;
+      hole.isTarget = isTarget;
+      hole.numEl.textContent = value;
+
+      // 표정 초기화
+      const normalEyes = hole.actorEl.querySelector('.eyes-normal');
+      const dizzyEyes = hole.actorEl.querySelector('.eyes-dizzy');
+      if (normalEyes) normalEyes.style.display = 'inline';
+      if (dizzyEyes) dizzyEyes.style.display = 'none';
+
+      hole.actorEl.classList.remove('bonked', 'wrong-shake');
+      hole.actorEl.classList.add('up');
+
+      sfx.playPop();
+
+      const cfg = SPEED_CONFIG[state.speed];
+      const stayDuration = randInt(cfg.stayMin, cfg.stayMax);
+
+      hole.hideTimer = setTimeout(() => {
+        hideMoleInHole(hole);
+      }, stayDuration);
+    }
+
+    function hideMoleInHole(hole) {
+      if (hole.hideTimer) {
+        clearTimeout(hole.hideTimer);
+        hole.hideTimer = null;
+      }
+      hole.isUp = false;
+      hole.isBonked = false;
+      hole.actorEl.classList.remove('up', 'bonked', 'wrong-shake');
+    }
+
+    // 9. 타격(클릭/터치) 처리 및 시각 이펙트
+    function handleHoleTap(index, clientX, clientY) {
+      if (!state.isPlaying) return;
+      const hole = state.holes[index];
+      if (!hole || !hole.isUp || hole.isBonked) return;
+
+      state.totalClicks++;
+
+      // 좌표 계산 (키보드나 특수 터치 대비 fallback)
+      const rect = hole.actorEl.getBoundingClientRect();
+      const fxX = clientX || (rect.left + rect.width / 2);
+      const fxY = clientY || (rect.top + rect.height / 3);
+
+      // 뿅망치 이펙트 표시
+      spawnHammerEffect(fxX, fxY);
+
+      if (hole.isTarget) {
+        // === 정답! ===
+        hole.isBonked = true;
+        state.hits++;
+        state.combo++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+        // 기본 10점 + 연속 정답 보너스 (최대 +10점)
+        const bonus = Math.min((state.combo - 1) * 2, 10);
+        const gained = 10 + bonus;
+        state.score += gained;
+
+        sfx.playHit(state.combo);
+
+        // 두더지 어지러운 눈 + 찌그러짐 연출
+        const normalEyes = hole.actorEl.querySelector('.eyes-normal');
+        const dizzyEyes = hole.actorEl.querySelector('.eyes-dizzy');
+        if (normalEyes) normalEyes.style.display = 'none';
+        if (dizzyEyes) dizzyEyes.style.display = 'inline';
+        hole.actorEl.classList.add('bonked');
+
+        // 별 파티클 및 점수 팝업
+        spawnStarParticles(fxX, fxY);
+        spawnFloatingText(fxX, fxY, bonus > 0 ? `+${gained}점! 🔥` : `+10점!`, '#F59E0B');
+
+        updateHUD();
+
+        // 잠시 후 구멍 속으로 들어가고 새 문제 출제
+        if (hole.hideTimer) clearTimeout(hole.hideTimer);
+        hole.hideTimer = setTimeout(() => {
+          hideMoleInHole(hole);
+        }, 320);
+
+        // 목표 숫자 찾기 / 10 만들기 / 덧셈뺄셈은 맞히면 즉시 다음 문제로 전환!
+        // 홀수/짝수 모드는 3마리 맞힐 때마다 홀/짝 전환하여 리듬감 유지
+        if (state.mode !== 'oddeven' || state.hits % 3 === 0) {
+          applyNewMission();
+          // 다음 문제의 정답 두더지가 바로 하나 올라오도록 유도
+          setTimeout(() => {
+            if (state.isPlaying) {
+              const emptyHoles = state.holes.filter(h => !h.isUp);
+              if (emptyHoles.length > 0) {
+                const nextHole = pickRandom(emptyHoles);
+                const val = state.currentMission.getCorrectVal();
+                showMoleInHole(nextHole, val, true);
+              }
+            }
+          }, 180);
+        }
+
+      } else {
+        // === 오답! ===
+        state.combo = 0;
+        state.score = Math.max(0, state.score - 5);
+        sfx.playWrong();
+
+        hole.actorEl.classList.remove('wrong-shake');
+        void hole.actorEl.offsetWidth;
+        hole.actorEl.classList.add('wrong-shake');
+
+        spawnFloatingText(fxX, fxY, `-5점 앗!`, '#EF4444');
+        updateHUD();
+      }
+    }
+
+    // 뿅망치 SVG 생성
+    function spawnHammerEffect(x, y) {
+      const div = document.createElement('div');
+      div.className = 'hammer-fx';
+      div.style.left = `${x}px`;
+      div.style.top = `${y}px`;
+      div.innerHTML = `
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-lg">
+          <!-- 손잡이 -->
+          <rect x="44" y="45" width="12" height="48" rx="5" fill="#FBBF24" stroke="#78350F" stroke-width="3"/>
+          <!-- 뿅망치 머리 -->
+          <rect x="16" y="18" width="68" height="34" rx="14" fill="#EF4444" stroke="#7F1D1D" stroke-width="3.5"/>
+          <rect x="22" y="22" width="56" height="8" rx="4" fill="#FCA5A5" opacity="0.7"/>
+          <!-- 타격 충격파 선 -->
+          <path d="M8,12 L18,20 M92,12 L82,20 M50,4 L50,14" stroke="#FACC15" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      `;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 400);
+    }
+
+    // 별 & 반짝이 파티클
+    function spawnStarParticles(x, y) {
+      const icons = ['⭐', '✨', '🌟', '💫'];
+      for (let i = 0; i < 6; i++) {
+        const span = document.createElement('span');
+        span.className = 'star-particle';
+        span.textContent = icons[i % icons.length];
+        span.style.left = `${x}px`;
+        span.style.top = `${y}px`;
+
+        const angle = (Math.PI * 2 * i) / 6 + (Math.random() * 0.4);
+        const dist = 55 + Math.random() * 45;
+        span.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        span.style.setProperty('--ty', `${Math.sin(angle) * dist - 20}px`);
+
+        document.body.appendChild(span);
+        setTimeout(() => span.remove(), 580);
+      }
+    }
+
+    // 떠오르는 점수 텍스트
+    function spawnFloatingText(x, y, text, color) {
+      const div = document.createElement('div');
+      div.className = 'floating-score';
+      div.textContent = text;
+      div.style.left = `${x}px`;
+      div.style.top = `${y - 10}px`;
+      div.style.color = color;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 780);
+    }
+
+    // 10. HUD 업데이트 및 게임 흐름 제어
+    function updateHUD() {
+      el.hudScore.textContent = state.score;
+      el.hudCombo.textContent = `${state.combo}🔥`;
+      el.hudTime.textContent = `${state.timeLeft}초`;
+
+      // 남은 시간 10초 이하 강조
+      if (state.timeLeft <= 10) {
+        el.hudTimeBox.className = 'bg-rose-100 border-2 border-rose-400 rounded-2xl px-2 py-1.5 sm:px-4 sm:py-2 text-center animate-pulse';
+        el.hudTime.className = 'text-xl sm:text-3xl text-rose-600 font-num';
+      } else {
+        el.hudTimeBox.className = 'bg-emerald-50 border-2 border-emerald-200 rounded-2xl px-2 py-1.5 sm:px-4 sm:py-2 text-center';
+        el.hudTime.className = 'text-xl sm:text-3xl text-emerald-950 font-num';
+      }
+    }
+
+    function showScreen(name) {
+      el.screenSetup.classList.add('hidden');
+      el.screenGame.classList.add('hidden');
+      el.screenGame.classList.remove('flex');
+      el.screenResult.classList.add('hidden');
+
+      if (name === 'setup') el.screenSetup.classList.remove('hidden');
+      if (name === 'game') {
+        el.screenGame.classList.remove('hidden');
+        el.screenGame.classList.add('flex');
+      }
+      if (name === 'result') el.screenResult.classList.remove('hidden');
+    }
+
+    function startGame() {
+      sfx.init();
+      sfx.playPop();
+
+      state.isPlaying = true;
+      state.timeLeft = state.duration;
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.hits = 0;
+      state.totalClicks = 0;
+
+      buildBoard();
+      applyNewMission();
+      updateHUD();
+      showScreen('game');
+
+      // 첫 두더지 즉시 2마리 출현 (1마리는 무조건 정답)
+      setTimeout(() => {
+        if (!state.isPlaying) return;
+        const h1 = state.holes[0];
+        const h2 = state.holes[state.holes.length - 1];
+        showMoleInHole(h1, state.currentMission.getCorrectVal(), true);
+        if (h2 && h2 !== h1) {
+          showMoleInHole(h2, state.currentMission.getWrongVal(), false);
+        }
+        spawnMole();
+      }, 300);
+
+      // 카운트다운 타이머 시작
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        state.timeLeft--;
+        updateHUD();
+        if (state.timeLeft <= 0) {
+          endGame(true);
+        }
+      }, 1000);
+    }
+
+    function stopTimersAndMoles() {
+      state.isPlaying = false;
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      if (state.spawnTimeout) {
+        clearTimeout(state.spawnTimeout);
+        state.spawnTimeout = null;
+      }
+      state.holes.forEach(h => hideMoleInHole(h));
+    }
+
+    function endGame(completedNormally = true) {
+      stopTimersAndMoles();
+
+      if (!completedNormally) {
+        showScreen('setup');
+        return;
+      }
+
+      sfx.playFinish();
+
+      const accuracy = state.totalClicks > 0
+        ? Math.round((state.hits / state.totalClicks) * 100)
+        : 0;
+
+      // 결과 칭찬 문구
+      let title = '참 잘했어요! 멋진 도전이에요!';
+      if (state.score >= 250) title = '우와! 전설의 숫자 왕이에요! 👑';
+      else if (state.score >= 150) title = '대단해요! 척척박사 숫자 탐험가! 🌟';
+      else if (state.score >= 80) title = '훌륭해요! 실력이 쑥쑥 자라요! 👏';
+
+      document.getElementById('result-title').textContent = title;
+      document.getElementById('res-score').textContent = `${state.score}점`;
+      document.getElementById('res-hits').textContent = `${state.hits}마리`;
+      document.getElementById('res-accuracy').textContent = `${accuracy}%`;
+      document.getElementById('res-max-combo').textContent = `${state.maxCombo}콤보`;
+
+      // 기록 저장 및 신기록 확인
+      const isNewTop = saveRecord({
+        mode: state.mode,
+        score: state.score,
+        hits: state.hits,
+        accuracy: accuracy,
+        maxCombo: state.maxCombo,
+        duration: state.duration,
+        date: new Date().toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' })
+      });
+
+      const badge = document.getElementById('new-record-badge');
+      if (isNewTop && state.score > 0) {
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      showScreen('result');
+    }
+
+    // 11. localStorage 최고 기록(Top 5) 관리
+    function loadAllRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { find: [], make10: [], calc: [], oddeven: [] };
+      } catch (e) {
+        return { find: [], make10: [], calc: [], oddeven: [] };
+      }
+    }
+
+    function saveRecord(entry) {
+      const records = loadAllRecords();
+      if (!records[entry.mode]) records[entry.mode] = [];
+
+      const prevTop = records[entry.mode].length > 0 ? records[entry.mode][0].score : 0;
+      const isNewTop = entry.score > prevTop;
+
+      records[entry.mode].push(entry);
+      records[entry.mode].sort((a, b) => b.score - a.score || b.accuracy - a.accuracy);
+      records[entry.mode] = records[entry.mode].slice(0, 5);
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {
+        // 스토리지 용량 등 예외 무시
+      }
+      return isNewTop;
+    }
+
+    function renderRecordList(modeKey) {
+      state.activeRecordTab = modeKey;
+
+      // 탭 스타일 갱신
+      document.querySelectorAll('.rec-tab').forEach(tab => {
+        if (tab.dataset.rmode === modeKey) {
+          tab.className = 'rec-tab py-2 px-2 rounded-xl bg-sky-500 text-white text-sm shadow-xs cursor-pointer';
+        } else {
+          tab.className = 'rec-tab py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm cursor-pointer';
+        }
+      });
+
+      const records = loadAllRecords()[modeKey] || [];
+      const medals = ['🥇', '🥈', '🥉', '4위', '5위'];
+
+      if (records.length === 0) {
+        el.recordListContainer.innerHTML = `
+          <div class="h-44 flex flex-col items-center justify-center text-slate-400 text-center">
+            <div class="text-3xl mb-1">🐹</div>
+            <div class="text-base">아직 저장된 기록이 없어요.</div>
+            <div class="text-xs font-sans">게임을 완료하면 자동으로 기록됩니다!</div>
+          </div>
+        `;
+        return;
+      }
+
+      el.recordListContainer.innerHTML = records.map((rec, idx) => `
+        <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-2xs">
+          <div class="flex items-center gap-2.5">
+            <span class="text-lg sm:text-xl w-8 text-center">${medals[idx]}</span>
+            <div>
+              <div class="text-base sm:text-lg text-slate-800 font-num">${rec.score}점 <span class="text-xs text-slate-400 font-sans">(${rec.duration}초)</span></div>
+              <div class="text-xs text-slate-500 font-sans">정답 ${rec.hits}마리 • 정확도 ${rec.accuracy}% • ${rec.maxCombo}콤보</div>
+            </div>
+          </div>
+          <span class="text-xs text-slate-400 font-sans">${rec.date}</span>
+        </div>
+      `).join('');
+    }
+
+    // 기록 초기화 인라인 확인 UI (alert/confirm 미사용)
+    function resetConfirmButtonUI() {
+      el.resetConfirmArea.innerHTML = `
+        <button id="btn-ask-reset" type="button" class="text-xs sm:text-sm text-rose-500 hover:text-rose-700 underline font-sans cursor-pointer">
+          기록 모두 지우기
+        </button>
+      `;
+      document.getElementById('btn-ask-reset').addEventListener('click', () => {
+        el.resetConfirmArea.innerHTML = `
+          <span class="text-xs text-rose-600 font-sans font-bold">정말 지울까요?</span>
+          <button id="btn-do-reset" type="button" class="px-2.5 py-1 bg-rose-500 text-white rounded-lg text-xs cursor-pointer">네, 지울래요</button>
+          <button id="btn-cancel-reset" type="button" class="px-2.5 py-1 bg-slate-200 text-slate-700 rounded-lg text-xs cursor-pointer">취소</button>
+        `;
+        document.getElementById('btn-do-reset').addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEY);
+          renderRecordList(state.activeRecordTab);
+          resetConfirmButtonUI();
+        });
+        document.getElementById('btn-cancel-reset').addEventListener('click', resetConfirmButtonUI);
+      });
+    }
+
+    // 12. 주요 버튼 이벤트 연결
+    document.getElementById('btn-start-game').addEventListener('click', startGame);
+    document.getElementById('btn-quit-game').addEventListener('click', () => endGame(false));
+    document.getElementById('btn-play-again').addEventListener('click', startGame);
+    document.getElementById('btn-go-home').addEventListener('click', () => showScreen('setup'));
+
+    // 기록 모달 열기/닫기
+    document.getElementById('btn-open-records').addEventListener('click', () => {
+      resetConfirmButtonUI();
+      renderRecordList(state.mode);
+      el.modalRecords.classList.remove('hidden');
+    });
+
+    ['btn-close-records', 'btn-close-records-bottom'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => {
+        el.modalRecords.classList.add('hidden');
+      });
+    });
+
+    document.querySelectorAll('.rec-tab').forEach(tab => {
+      tab.addEventListener('click', () => renderRecordList(tab.dataset.rmode));
+    });
+
+    // 초기화 실행
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSubOptions();
+    });
+  </script>
+</body>
+</html>
